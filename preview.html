@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Demo with made-up songs. Runs the real app code against a fake Spotify. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playlist Swipe demo</title>
+<link rel="stylesheet" href="app/style.css">
+<style>body { margin: 0; background: #121212; font-family: system-ui, sans-serif; }</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script>
+  const cover = (hue) => "data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="hsl(${hue} 55% 40%)"/><circle cx="150" cy="150" r="70" fill="hsl(${hue} 60% 70%)"/></svg>`);
+  const names = ["Paper Satellites", "Slow Elevator", "Mango Static", "Night Bus Home", "Cardboard Summer"];
+  window.fake = {
+    played: [],
+    songs: names.map((name, i) => ({
+      type: "track", uri: `spotify:track:demo${i}`, uid: `uid${i}`, name,
+      artists: [{ name: "Demo Artist " + (i + 1) }],
+      album: { images: [{ url: cover(i * 70), label: "large" }] },
+      addedAt: `202${4 - i}-03-10T00:00:00Z`,
+    })),
+  };
+  window.Spicetify = {
+    React,
+    Player: { playUri: (uri) => fake.played.push(uri) },
+    Platform: {
+      RootlistAPI: { getContents: async () => ({ items: [
+        { type: "folder", items: [{ type: "playlist", uri: "spotify:playlist:demo", name: "Demo Mix", isOwnedBySelf: true }] },
+        { type: "playlist", uri: "spotify:playlist:other", name: "Someone else's", isOwnedBySelf: false },
+      ] }) },
+      PlaylistAPI: {
+        getMetadata: async () => ({ canRemove: true }),
+        getContents: async () => ({ items: [...fake.songs] }),
+        remove: async (_, items) => { fake.songs = fake.songs.filter((s) => !items.some((i) => i.uid === s.uid)); },
+        add: async (_, uris) => { uris.forEach((uri, i) => fake.songs.push({ uri, uid: "new" + i + uri, name: uri, artists: [] })); },
+      },
+    },
+  };
+</script>
+<script src="app/history.js"></script>
+<script src="app/index.js"></script>
+<script>ReactDOM.createRoot(document.getElementById("root")).render(render());</script>
+</body>
+</html>
